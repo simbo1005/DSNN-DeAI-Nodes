@@ -11,6 +11,8 @@ Pinned custom-node stack for the De-AI image-processing workflow. The installer 
 
 The workflow's other six types are built into ComfyUI: `LoadImage`, `PreviewAny`, `PrimitiveInt`, `UpscaleModelLoader`, `ImageUpscaleWithModel`, and `ImageScaleBy`.
 
+The installer also places `garment_text_mask.py` directly in ComfyUI's `custom_nodes` folder. After a restart, search for **Garment Text Mask (filtered OCR)**. It takes an image, OCR detection JSON and a person mask, and returns a text mask and a count of the retained regions.
+
 ## GPU and performance runtime
 
 Re-run the installer and restart ComfyUI to enable the included performance helper. It uses the existing node IDs and preserves your workflow file, effect parameters, node order, output dimensions, JPEG passes, quality and colour sampling.
@@ -90,7 +92,7 @@ Use the local address and port on which your ComfyUI listens:
 python DSNN-DeAI-Nodes/install.py --verify http://127.0.0.1:8188
 ```
 
-On Vast, the internal port may be `18188` instead of `8188`. Verification checks all ten workflow node IDs and confirms the patched Radiance `block_size=1` schema. It reports missing types rather than treating a successful clone as a successful node load.
+On Vast, the internal port may be `18188` instead of `8188`. Verification checks all ten workflow node IDs and the standalone garment node, and confirms the patched Radiance `block_size=1` schema. It reports missing types rather than treating a successful clone as a successful node load.
 
 This repository installs node code. Continue using your own De-AI workflow and its selected upscale-model file.
 

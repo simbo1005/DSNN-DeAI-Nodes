@@ -58,6 +58,17 @@ def test_unrecognized_local_patch_is_not_overwritten(tmp_path):
     assert not (tmp_path/'backups').exists()
 
 
+def test_garment_mask_install_preserves_source_and_local_edits(tmp_path):
+    installer.install_garment_mask(tmp_path)
+    target = tmp_path / 'garment_text_mask.py'
+    assert installer.digest(target) == 'de402a8cc7563f49059b3960419a18563067feb67bcaa3e2301c1cd491c9b3ac'
+    installer.install_garment_mask(tmp_path)
+    target.write_text('local edit')
+    with pytest.raises(RuntimeError, match='Preserving'):
+        installer.install_garment_mask(tmp_path)
+    assert target.read_text() == 'local edit'
+
+
 def test_other_tracked_edits_and_different_versions_are_preserved(tmp_path):
     package=copy.deepcopy(installer.load_lock()['packages'][1]);folder=checkout(tmp_path,package)
     (folder/'__init__.py').write_text('local edits')

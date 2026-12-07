@@ -233,6 +233,19 @@ def install_runtime(custom, state, receipt, lock, enabled):
     history.write_text(json.dumps({name:digest(destination/name) for name in contents},indent=2)+'\n')
 
 
+def install_garment_mask(custom):
+    source = ROOT / 'standalone' / 'garment_text_mask.py'
+    destination = safe_relative(custom, source.name)
+    if destination.exists():
+        if destination.is_file() and digest(destination) == digest(source):
+            return
+        raise RuntimeError('Preserving a different garment node: ' + str(destination))
+    with tempfile.TemporaryDirectory(dir=custom, prefix='.dsnn-garment-') as directory:
+        staged = Path(directory) / source.name
+        shutil.copy2(source, staged)
+        os.replace(staged, destination)
+
+
 def install(comfy, python, lock, skip_deps=False, skip_system=False, performance=True):
     custom=comfy/'custom_nodes';custom.mkdir(exist_ok=True)
     with install_lock(comfy) as state, tempfile.TemporaryDirectory(prefix='staging-',dir=state) as temporary:
@@ -256,6 +269,7 @@ def install(comfy, python, lock, skip_deps=False, skip_system=False, performance
             if not existing:folder.rename(destination)
             receipt.append({'name':package['name'],'commit':package['commit'],'path':str(destination),'overrides':{p['destination']:p['sha256'] for p in package['overrides']}})
         install_runtime(custom,state,receipt,lock,performance)
+        install_garment_mask(custom)
         (state/'installed.json').write_text(json.dumps({'packages':receipt,'python':python,'dependencies_checked':not skip_deps,'exiftool_checked':not skip_system},indent=2)+'\n')
     print('All four packages installed. Restart ComfyUI, then refresh the browser.',flush=True)
 
@@ -263,12 +277,12 @@ def install(comfy, python, lock, skip_deps=False, skip_system=False, performance
 def verify(url, lock):
     if urlsplit(url).scheme not in ('http','https'):raise RuntimeError('Use an HTTP(S) ComfyUI URL')
     with urlopen(url.rstrip('/')+'/object_info',timeout=30) as response:registry=json.load(response)
-    required=[*lock['core_node_types'],*(node for package in lock['packages'] for node in package['required_node_types'])]
+    required=[*lock['core_node_types'],*(node for package in lock['packages'] for node in package['required_node_types']), 'GarmentTextMask']
     missing=[name for name in required if name not in registry]
     if missing:raise RuntimeError('ComfyUI did not register: '+', '.join(missing)+'. Restart it and inspect its startup log.')
     schema=registry['RadianceCompressionArtifacts']['input']['optional']['block_size'][1]
     if schema.get('min')!=1 or schema.get('step')!=1:raise RuntimeError('ComfyUI is still using the original Radiance camera.py; restart or remove duplicate packages.')
-    print('Verified all 10 workflow node types and patched block_size=1 schema.')
+    print('Verified the De-AI workflow nodes, GarmentTextMask and the patched Radiance schema.')
 
 
 def main():

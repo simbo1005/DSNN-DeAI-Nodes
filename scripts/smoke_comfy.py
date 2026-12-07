@@ -83,7 +83,7 @@ def main():
         assert maximum<=1,f'Optimized CPU output differs by {maximum} code values'
         print('Baseline comparison: max decoded JPEG channel difference =',maximum)
         print('Performance:',json.dumps(runtime['summary'],indent=2))
-    print('PASS: all 10 node types registered; Vintage → LC Lens → Radiance block_size=1 → patched Bond JPEG executed successfully.')
+    print('PASS: all workflow node types and GarmentTextMask registered; Vintage → LC Lens → Radiance block_size=1 → patched Bond JPEG executed successfully.')
 
 
 if __name__=='__main__':main()
