@@ -72,12 +72,15 @@
           "source": "overrides/radiance/film/camera.py",
           "destination": "film/camera.py",
           "upstream_sha256": "9cc45f924bac4aea43882876c195d6e9e8eebdb62ff060a19eeffdf390a8b4ec",
-          "sha256": "1215b6d1d9e300a5b6e9f870dfe333853028e481f4bf277492655c0e39b33bd3"
+          "sha256": "caee899a9e0a617512960cb81a1f2842c8a8487311b45d3cb96c704ecfb5b194",
+          "previous_sha256": [
+            "1215b6d1d9e300a5b6e9f870dfe333853028e481f4bf277492655c0e39b33bd3"
+          ]
         }
       ],
       "performance_source": {
         "path": "film/camera.py",
-        "sha256": "1215b6d1d9e300a5b6e9f870dfe333853028e481f4bf277492655c0e39b33bd3"
+        "sha256": "caee899a9e0a617512960cb81a1f2842c8a8487311b45d3cb96c704ecfb5b194"
       }
     }
   ]

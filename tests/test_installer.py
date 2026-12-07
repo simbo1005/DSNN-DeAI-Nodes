@@ -36,9 +36,33 @@ def test_manifest_exactly_matches_workflow_packages_and_node_ids():
         for overlay in package['overrides']:ast.parse((ROOT/overlay['source']).read_text())
 
 
-def test_uploaded_files_remain_byte_identical():
+def test_camera_differs_from_uploaded_source_only_at_confirmed_line():
     assert installer.digest(ROOT/'overrides/Bond-Node-Suite/bond_nodes.py')=='fd303df9a05775505af0418607fa8724cfa91a40d9737278a2e6ea8fef43a07d'
-    assert installer.digest(ROOT/'overrides/radiance/film/camera.py')=='1215b6d1d9e300a5b6e9f870dfe333853028e481f4bf277492655c0e39b33bd3'
+    camera = (ROOT/'overrides/radiance/film/camera.py').read_bytes().splitlines(keepends=True)
+    assert camera[4].strip() == b'from PIL import Image'
+    assert camera.pop(5).strip() == b'Image.MAX_IMAGE_PIXELS = 250_000_000'
+    assert installer.hashlib.sha256(b''.join(camera)).hexdigest() == '1215b6d1d9e300a5b6e9f870dfe333853028e481f4bf277492655c0e39b33bd3'
+
+
+def test_previous_dsnn_camera_upgrades_and_keeps_both_backups(tmp_path):
+    pkg = copy.deepcopy(next(p for p in installer.load_lock()['packages'] if p['name']=='radiance'))
+    folder = checkout(tmp_path, pkg)
+    overlay = pkg['overrides'][0]
+    target = folder / overlay['destination']
+    backups = tmp_path / 'backups'
+    previous = (ROOT / overlay['source']).read_bytes().splitlines(keepends=True)
+    previous.pop(5)
+    previous = b''.join(previous)
+    original_backup = backups / pkg['name'] / overlay['upstream_sha256'] / overlay['destination']
+    original_backup.parent.mkdir(parents=True)
+    original_backup.write_bytes(target.read_bytes())
+    target.write_bytes(previous)
+    installer.apply_overrides(folder, pkg, backups)
+    installer.apply_overrides(folder, pkg, backups)
+    assert installer.digest(target) == overlay['sha256']
+    assert original_backup.read_bytes() == b'original source\n'
+    old_backup = backups / pkg['name'] / overlay['previous_sha256'][0] / overlay['destination']
+    assert old_backup.read_bytes() == previous
 
 
 def test_patching_backs_up_original_and_is_idempotent(tmp_path):

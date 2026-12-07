@@ -62,6 +62,8 @@ def load_lock():
             safe_relative(ROOT,overlay['destination'])
             if digest(source)!=overlay['sha256']:raise RuntimeError('The bundled override changed: '+overlay['source'])
             if not re.fullmatch(r'[a-f0-9]{64}',overlay['upstream_sha256']):raise RuntimeError('Invalid upstream hash')
+            for previous in overlay.get('previous_sha256', []):
+                if not re.fullmatch(r'[a-f0-9]{64}', previous):raise RuntimeError('Invalid previous override hash')
         performance=package.get('performance_source')
         if performance:
             safe_relative(ROOT,performance['path'])
@@ -99,7 +101,8 @@ def validate_checkout(folder, package):
     if not (folder/'__init__.py').is_file():raise RuntimeError('Incomplete node package: '+str(folder))
     for overlay in package['overrides']:
         path=safe_relative(folder,overlay['destination'])
-        if not path.is_file() or digest(path) not in {overlay['sha256'],overlay['upstream_sha256']}:
+        known = {overlay['sha256'], overlay['upstream_sha256'], *overlay.get('previous_sha256', [])}
+        if not path.is_file() or digest(path) not in known:
             raise RuntimeError('Preserving an unexpected local patch: '+str(path))
 
 
@@ -108,10 +111,11 @@ def apply_overrides(folder, package, backup_root):
     validate_checkout(folder,package)
     for overlay in package['overrides']:
         path=safe_relative(folder,overlay['destination'])
-        if digest(path)==overlay['sha256']:continue
-        backup=Path(backup_root)/package['name']/overlay['upstream_sha256']/overlay['destination']
+        installed_hash = digest(path)
+        if installed_hash==overlay['sha256']:continue
+        backup=Path(backup_root)/package['name']/installed_hash/overlay['destination']
         backup.parent.mkdir(parents=True,exist_ok=True)
-        if backup.exists() and digest(backup)!=overlay['upstream_sha256']:
+        if backup.exists() and digest(backup)!=installed_hash:
             raise RuntimeError('An existing backup changed; preserving it: '+str(backup))
         if not backup.exists():shutil.copy2(path,backup)
         with tempfile.NamedTemporaryFile(dir=path.parent,prefix='.dsnn-',delete=False) as output:

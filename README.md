@@ -42,7 +42,7 @@ Optional template environment variables (restart ComfyUI after changing them):
 | `DSNN_DEAI_PREVIEW_EDGE` | `1024` | Thumbnail maximum edge; `0` restores full-resolution previews. |
 | `DSNN_DEAI_GRID_CACHE_MB` | `512` | Maximum lens-map cache size; `0` disables caching. |
 
-Alternatively, install with `--no-performance` and restart to retain the baseline node behavior. The helper lives at `custom_nodes/DSNN-DeAI-Performance`; it adds no new workflow node types. Your supplied Bond and camera files stay byte-identical on disk.
+Alternatively, install with `--no-performance` and restart to retain the baseline node behavior. The helper lives at `custom_nodes/DSNN-DeAI-Performance`; it adds no new workflow node types. The helper uses the pinned Bond and camera overrides on disk.
 
 ## Install
 
@@ -68,9 +68,9 @@ For ComfyUI-Manager installations, `install.py` also auto-detects ComfyUI when t
 ## Included modifications
 
 - `overrides/Bond-Node-Suite/bond_nodes.py` replaces Bond's root `bond_nodes.py`. `BondSaveWithCustomMetadata` saves `.jpg` files using JPEG quality 95, 4:4:4 colour sampling (`subsampling=0`) and optimization, then stamps metadata with ExifTool.
-- `overrides/radiance/film/camera.py` replaces **`radiance/film/camera.py`**. The compression node accepts `block_size=1` with step 1. A value of 1 disables the extra mosaic/block-averaging pass while retaining JPEG compression. The node's default remains 8, matching the supplied file.
+- `overrides/radiance/film/camera.py` replaces **`radiance/film/camera.py`**. The compression node accepts `block_size=1` with step 1. A value of 1 disables the extra mosaic/block-averaging pass while retaining JPEG compression. The node's default remains 8. Line 6, directly after the Pillow import, sets `Image.MAX_IMAGE_PIXELS = 250_000_000` for the process.
 
-Both files are byte-identical to the supplied modifications. Their expected hashes and original upstream hashes are recorded in `nodes.lock.json`. The private workflow and reference images remain in their original private repository.
+The installer accepts the previous DSNN camera file during upgrades and saves it separately from the original upstream backup. Their expected hashes and original upstream hashes are recorded in `nodes.lock.json`. The private workflow and reference images remain in their original private repository.
 
 ## Dependencies and existing installations
 

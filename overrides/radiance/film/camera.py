@@ -3,6 +3,7 @@ import os
 import torch
 import numpy as np
 from PIL import Image
+Image.MAX_IMAGE_PIXELS = 250_000_000
 from typing import Tuple
 import math
 import logging
